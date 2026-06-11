@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conexão Segura - Jogo da Memória NR-10</title>
+  <style>
+    :root {
+      --navy: #12324a;
+      --blue: #49acc6;
+      --orange: #f79646;
+      --green: #43d643;
+      --cream: #fff9ed;
+      --ink: #183042;
+      --shadow: 0 6px 16px rgba(18, 50, 74, .16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Trebuchet MS", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(73,172,198,.18), transparent 28%),
+        radial-gradient(circle at 90% 20%, rgba(67,214,67,.12), transparent 26%),
+        linear-gradient(145deg, #f8fcfd, #fff7e9);
+    }
+
+    header {
+      padding: 20px clamp(16px, 4vw, 48px);
+      color: white;
+      background: linear-gradient(120deg, var(--navy), #1c5775);
+      border-bottom: 6px solid var(--orange);
+    }
+
+    .header-inner, main { max-width: 1500px; margin: auto; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.8rem); }
+    header p { margin: 6px 0 0; opacity: .9; }
+
+    main { padding: 20px clamp(10px, 3vw, 34px) 40px; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding: 12px 14px;
+      background: rgba(255,255,255,.92);
+      border: 2px solid rgba(73,172,198,.35);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stats { display: flex; flex-wrap: wrap; gap: 9px; }
+    .stat {
+      padding: 8px 13px;
+      font-weight: bold;
+      background: #edf9fc;
+      border-radius: 999px;
+      border: 1px solid #b7e3ed;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 17px;
+      color: white;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      background: var(--orange);
+      box-shadow: 0 4px 0 #c86f2c;
+    }
+
+    button:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    button:active { transform: translateY(2px); box-shadow: 0 2px 0 #c86f2c; }
+
+    .message {
+      min-height: 27px;
+      margin: 0 0 12px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.1rem;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(115px, 1fr));
+      gap: 11px;
+      perspective: 1200px;
+    }
+
+    .card {
+      position: relative;
+      min-height: 145px;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform .45s;
+      outline: none;
+    }
+
+    .card.flipped, .card.matched { transform: rotateY(180deg); }
+    .card.matched { cursor: default; }
+    .card:focus-visible { border-radius: 15px; box-shadow: 0 0 0 4px var(--orange); }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      text-align: center;
+      border-radius: 15px;
+      backface-visibility: hidden;
+      box-shadow: var(--shadow);
+      border: 3px solid var(--blue);
+    }
+
+    .front {
+      color: white;
+      background:
+        linear-gradient(135deg, transparent 0 45%, rgba(255,255,255,.07) 45% 55%, transparent 55%),
+        var(--navy);
+    }
+
+    .front .bolt { font-size: 2.4rem; }
+    .front small { margin-top: 5px; letter-spacing: .08em; }
+
+    .back {
+      transform: rotateY(180deg);
+      background: white;
+      line-height: 1.18;
+      overflow: auto;
+    }
+
+    .word-card .back { border-color: var(--green); background: #f5fff3; }
+    .definition-card .back { border-color: var(--orange); background: var(--cream); }
+    .matched .back { border-color: #19a55a; box-shadow: 0 0 0 4px rgba(25,165,90,.22); }
+
+    .emoji { display: block; font-size: 2.1rem; margin-bottom: 5px; }
+    .term { font-size: clamp(.88rem, 1.2vw, 1.05rem); font-weight: bold; }
+    .definition { font-size: clamp(.72rem, .93vw, .9rem); }
+    .tag { margin-top: 6px; font-size: .65rem; font-weight: bold; text-transform: uppercase; opacity: .58; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 18px;
+      background: rgba(11,35,50,.76);
+      z-index: 5;
+    }
+
+    .modal.show { display: grid; }
+    .modal-box {
+      max-width: 520px;
+      padding: 30px;
+      text-align: center;
+      background: white;
+      border-radius: 22px;
+      border: 5px solid var(--green);
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    }
+    .modal-box h2 { margin-top: 0; font-size: 2rem; color: var(--navy); }
+
+    @media (max-width: 1250px) { .board { grid-template-columns: repeat(6, 1fr); } }
+    @media (max-width: 900px) { .board { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 560px) {
+      .board { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .card { min-height: 150px; }
+      .toolbar { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Conexão Segura</h1>
+      <p>Jogo da memória dos conceitos de segurança elétrica</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="toolbar" aria-label="Placar">
+      <div class="stats">
+        <span class="stat">Pares: <strong id="pairs">0</strong>/16</span>
+        <span class="stat">Tentativas: <strong id="tries">0</strong></span>
+        <span class="stat">Tempo: <strong id="time">00:00</strong></span>
+      </div>
+      <button id="restart" type="button">Nova rodada</button>
+    </section>
+    <p class="message" id="message">Vire quaisquer duas cartas e encontre os pares correspondentes.</p>
+    <section class="board" id="board" aria-label="Cartas do jogo"></section>
+  </main>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-box">
+      <h2 id="winTitle">Muito bem!</h2>
+      <p id="result"></p>
+      <button id="playAgain" type="button">Jogar novamente</button>
+    </div>
+  </div>
+
+  <script>
+    const concepts = [
+      ["Área Classificada", "Local com potencialidade de ocorrência de atmosfera explosiva.", "💥"],
+      ["Aterramento Elétrico Temporário", "Ligação elétrica intencional à terra, mantida durante a intervenção para garantir equipotencialidade.", "🌎"],
+      ["Barreira", "Dispositivo que impede qualquer contato com partes energizadas das instalações elétricas.", "🚧"],
+      ["Direito de Recusa", "Direito do trabalhador de interromper uma atividade por considerar que envolve risco grave e iminente.", "✋"],
+      ["Equipamento de Proteção Coletiva (EPC)", "Dispositivo, sistema ou meio de abrangência coletiva destinado a preservar a integridade e a saúde das pessoas.", "🛡️"],
+      ["Equipamento Segregado", "Equipamento tornado inacessível por meio de invólucro ou barreira.", "🔒"],
+      ["Influências Externas", "Variáveis consideradas na seleção das medidas de proteção e no desempenho dos componentes da instalação.", "🌦️"],
+      ["Instalação Elétrica", "Conjunto coordenado de partes elétricas e não elétricas necessárias ao funcionamento de um sistema elétrico.", "🏭"],
+      ["Invólucro", "Envoltório de partes energizadas destinado a impedir qualquer contato com partes internas.", "📦"],
+      ["Impedimento de Reenergização", "Condição que garante a não energização do circuito por recursos e procedimentos controlados pelos trabalhadores.", "⛔"],
+      ["Isolamento Elétrico", "Processo destinado a impedir a passagem de corrente elétrica pela interposição de materiais isolantes.", "🧤"],
+      ["Obstáculo", "Elemento que impede o contato acidental, mas não impede o contato direto por ação deliberada.", "🚫"],
+      ["Perigo", "Situação ou condição de risco com probabilidade de causar lesão física ou dano à saúde por ausência de controle.", "☠️"],
+      ["Pessoa Advertida", "Pessoa informada ou com conhecimento suficiente para evitar os perigos da eletricidade.", "👷"],
+      ["Prontuário", "Sistema organizado para conter uma memória dinâmica de informações sobre instalações e trabalhadores.", "📁"],
+      ["Procedimento", "Sequência de operações para realizar um trabalho, incluindo meios, medidas de segurança e condições impeditivas.", "📋"],
+      ["Risco", "Capacidade de uma grandeza com potencial para causar lesões ou danos à saúde das pessoas.", "⚠️"],
+      ["Sinalização", "Procedimento padronizado destinado a orientar, alertar, avisar e advertir.", "🚨"],
+      ["Riscos Adicionais", "Demais grupos ou fatores de risco, além dos elétricos, que podem afetar a segurança e a saúde no trabalho.", "➕"],
+      ["Sistema Elétrico", "Circuito ou circuitos elétricos inter-relacionados destinados a atingir um determinado objetivo.", "🔄"],
+      ["Tensão de Segurança", "Extrabaixa tensão originada em uma fonte de segurança.", "✅"],
+      ["Sistema Elétrico de Potência (SEP)", "Instalações e equipamentos destinados à geração, transmissão e distribuição de energia elétrica até a medição.", "🏗️"],
+      ["Trabalho em Proximidade", "Trabalho no qual a pessoa pode entrar na zona controlada com o corpo ou com extensões condutoras.", "📏"],
+      ["Travamento", "Ação mecânica que mantém um dispositivo de manobra fixo em uma posição para impedir operação não autorizada.", "🔐"]
+    ];
+
+    const board = document.querySelector("#board");
+    const pairsEl = document.querySelector("#pairs");
+    const triesEl = document.querySelector("#tries");
+    const timeEl = document.querySelector("#time");
+    const message = document.querySelector("#message");
+    const modal = document.querySelector("#modal");
+    const result = document.querySelector("#result");
+    let openCards = [], matched = 0, tries = 0, waitingForNext = false, seconds = 0, timer;
+
+    const shuffle = array => [...array].sort(() => Math.random() - .5);
+
+    function startGame() {
+      clearInterval(timer);
+      openCards = []; matched = 0; tries = 0; waitingForNext = false; seconds = 0;
+      pairsEl.textContent = "0"; triesEl.textContent = "0"; timeEl.textContent = "00:00";
+      message.textContent = "Vire quaisquer duas cartas e encontre os pares correspondentes.";
+      modal.classList.remove("show");
+      board.innerHTML = "";
+
+      const selected = shuffle(concepts).slice(0, 16);
+      const cards = shuffle(selected.flatMap((item, id) => [
+        { id, kind: "word", term: item[0], definition: item[1], emoji: item[2] },
+        { id, kind: "definition", term: item[0], definition: item[1], emoji: item[2] }
+      ]));
+
+      cards.forEach(data => {
+        const card = document.createElement("article");
+        card.className = `card ${data.kind}-card`;
+        card.tabIndex = 0;
+        card.dataset.id = data.id;
+        card.dataset.kind = data.kind;
+        const content = data.kind === "word"
+          ? `<span class="emoji">${data.emoji}</span><span class="term">${data.term}</span><span class="tag">palavra + desenho</span>`
+          : `<span class="definition">${data.definition}</span><span class="tag">definição</span>`;
+        card.innerHTML = `<div class="face front"><span class="bolt">⚡</span><small>CLIQUE PARA VIRAR</small></div><div class="face back">${content}</div>`;
+        card.addEventListener("click", () => flip(card));
+        card.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(card); }
+        });
+        board.appendChild(card);
+      });
+
+      timer = setInterval(() => {
+        seconds++;
+        timeEl.textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+      }, 1000);
+    }
+
+    function flip(card) {
+      if (card.classList.contains("matched")) return;
+
+      if (waitingForNext) {
+        openCards.forEach(openCard => openCard.classList.remove("flipped"));
+        openCards = [];
+        waitingForNext = false;
+      }
+
+      if (card.classList.contains("flipped")) return;
+      card.classList.add("flipped");
+      openCards.push(card);
+      if (openCards.length < 2) return;
+
+      tries++;
+      triesEl.textContent = tries;
+      const [a, b] = openCards;
+      if (a.dataset.id === b.dataset.id && a.dataset.kind !== b.dataset.kind) {
+        a.classList.add("matched"); b.classList.add("matched");
+        matched++; pairsEl.textContent = matched;
+        openCards = [];
+        message.textContent = "Par correto! Continue.";
+        if (matched === 16) finish();
+      } else {
+        waitingForNext = true;
+        message.textContent = "Ainda não. Observe as cartas e escolha a próxima quando estiver pronto.";
+      }
+    }
+
+    function finish() {
+      clearInterval(timer);
+      result.textContent = `Você encontrou os 16 pares em ${tries} tentativas e ${timeEl.textContent}.`;
+      message.textContent = "Rodada concluída!";
+      setTimeout(() => modal.classList.add("show"), 450);
+    }
+
+    document.querySelector("#restart").addEventListener("click", startGame);
+    document.querySelector("#playAgain").addEventListener("click", startGame);
+    startGame();
+  </script>
+</body>
+</html>
