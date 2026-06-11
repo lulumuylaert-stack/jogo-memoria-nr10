@@ -89,14 +89,14 @@
 
     .board {
       display: grid;
-      grid-template-columns: repeat(8, minmax(115px, 1fr));
-      gap: 11px;
+      grid-template-columns: repeat(6, minmax(165px, 1fr));
+      gap: 13px;
       perspective: 1200px;
     }
 
     .card {
       position: relative;
-      min-height: 145px;
+      min-height: 205px;
       cursor: pointer;
       transform-style: preserve-3d;
       transition: transform .45s;
@@ -114,7 +114,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 10px;
+      padding: 14px;
       text-align: center;
       border-radius: 15px;
       backface-visibility: hidden;
@@ -135,8 +135,8 @@
     .back {
       transform: rotateY(180deg);
       background: white;
-      line-height: 1.18;
-      overflow: auto;
+      line-height: 1.25;
+      overflow: hidden;
     }
 
     .word-card .back { border-color: var(--green); background: #f5fff3; }
@@ -144,8 +144,13 @@
     .matched .back { border-color: #19a55a; box-shadow: 0 0 0 4px rgba(25,165,90,.22); }
 
     .emoji { display: block; font-size: 2.1rem; margin-bottom: 5px; }
-    .term { font-size: clamp(.88rem, 1.2vw, 1.05rem); font-weight: bold; }
-    .definition { font-size: clamp(.72rem, .93vw, .9rem); }
+    .term { font-size: clamp(.95rem, 1.25vw, 1.15rem); font-weight: bold; }
+    .definition {
+      display: block;
+      font-size: clamp(.72rem, .82vw, .88rem);
+      overflow-wrap: anywhere;
+      hyphens: auto;
+    }
     .tag { margin-top: 6px; font-size: .65rem; font-weight: bold; text-transform: uppercase; opacity: .58; }
 
     .modal {
@@ -170,11 +175,23 @@
     }
     .modal-box h2 { margin-top: 0; font-size: 2rem; color: var(--navy); }
 
-    @media (max-width: 1250px) { .board { grid-template-columns: repeat(6, 1fr); } }
-    @media (max-width: 900px) { .board { grid-template-columns: repeat(4, 1fr); } }
+    @media (min-width: 1500px) {
+      .board { grid-template-columns: repeat(8, minmax(155px, 1fr)); }
+      .card { min-height: 195px; }
+    }
+    @media (max-width: 1200px) {
+      .board { grid-template-columns: repeat(4, minmax(160px, 1fr)); }
+      .card { min-height: 215px; }
+    }
+    @media (max-width: 760px) {
+      .board { grid-template-columns: repeat(2, minmax(140px, 1fr)); }
+      .card { min-height: 225px; }
+      .definition { font-size: clamp(.74rem, 2.6vw, .9rem); }
+    }
     @media (max-width: 560px) {
       .board { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-      .card { min-height: 150px; }
+      .card { min-height: 235px; }
+      .face { padding: 11px; }
       .toolbar { justify-content: center; }
     }
   </style>
